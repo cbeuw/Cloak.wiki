@@ -22,4 +22,11 @@ Obviously Cloak's relevant data (UID, multiplex headers etc.) cannot be sent in 
 # Stuffing up ClientHello
 The format of the ClientHello message is a fixed standard and we cannot append arbitrary data onto it, so we need to "smuggle" some data in the ordinary fields. In this case, the fields are Random and SessionTicket.
 
-**WIP**
+## SessionTicket
+The SessionTicket is an arbitary data, normally around 200 bytes. Cloak uses it to send the ephemeral public key and the encrypted UID and the client-generated sessionID, with a padding.
+
+Per TLS specs, the SessionTicket has an expiry duration (TicketTimeHint), and within this expiry duration, the SessionTicket needs to be identical with other connections established around this time. Since Cloak's client establishes multiple connections with the server and each connection has its own handshake, the SessionTicket across these connections need to be the same. 
+
+Once the client attempts to establish a connection, a pair of ephemeral ECDH keys are generated (or looked up in the cache) and cached for each TicketTimeHint interval (the Unix epoch divided by TicketTimeHint). This is then used to generate a symmetric key. This key is then used to encrypt (AES CTR mode) the 32 bytes UID concatenated with 4 bytes sessionID (generated on startup of Cloak client), with the first 16 bytes of the marshalled ephemeral public key as the IV. The padding is then generated with Go's default psudorandom algorithm, with tthInterval+sessionID as seed (this is explained in internal/client/auth.go). The SessionTicket is then the marshalled ephemeral public key||encrypted UID and sessionID||padding.
+
+Although SessionTicket alone is sufficient to confirm whether the incoming connection is from Cloak and the identity (UID) of the client, it is still prone to replay attacks since the same SessionTicket is meant to be repeated by multiple ClientHellos. To solve this, we will also exploit the Random field of ClientHello.

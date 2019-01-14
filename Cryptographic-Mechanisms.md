@@ -23,6 +23,8 @@ Obviously Cloak's relevant data (UID, multiplex headers etc.) cannot be sent in 
 The format of the ClientHello message is a fixed standard and we cannot append arbitrary data onto it, so we need to "smuggle" some data in the ordinary fields. In this case, the fields are Random and SessionTicket.
 
 ## SessionTicket
+_Relevant files: [internal/client/auth.go](https://github.com/cbeuw/Cloak/blob/master/internal/client/auth.go); [internal/server/auth.go](https://github.com/cbeuw/Cloak/blob/master/internal/server/auth.go)_
+
 The SessionTicket is an arbitary data, normally around 200 bytes. Cloak uses it to send the ephemeral public key and the encrypted UID and the client-generated sessionID, with a padding.
 
 Per TLS specs, the SessionTicket has an expiry duration (TicketTimeHint), and within this expiry duration, the SessionTicket needs to be identical with other connections established around this time. Since Cloak's client establishes multiple connections with the server and each connection has its own handshake, the SessionTicket across these connections need to be the same. 
@@ -32,6 +34,8 @@ Once the client attempts to establish a connection, a pair of ephemeral ECDH key
 Although SessionTicket alone is sufficient to confirm whether the incoming connection is from Cloak and the identity (UID) of the client, it is still prone to replay attacks since the same SessionTicket is meant to be repeated by multiple ClientHellos. To solve this, we will also exploit the Random field of ClientHello.
 
 ## Random
+_Relevant files: [internal/client/auth.go](https://github.com/cbeuw/Cloak/blob/master/internal/client/auth.go); [internal/server/auth.go](https://github.com/cbeuw/Cloak/blob/master/internal/server/auth.go)_
+
 The Random field of ClientHello is, as the name indicates, random bytes. According to the TLS spec the first 8 bytes are supposed to be the Unix epoch while the random bytes begin from the 9th byte, however the implementation of Chrome and Firefox makes all the 32 bytes random, and we will follow this.
 
 The Random field is used to prevent replay attacks. If this field is identical to one we received before, then we know the sender is malicious and we will not authenticate the connection even if the identity given in SessionTicket is valid. 
@@ -43,4 +47,6 @@ Here it is constructed as 16 bytes of genuine random bytes followed by the first
 The purpose of including floor(Unix epoch / the number of seconds in 12 hours) is so that the server only needs to cache 12 hours of used Random fields instead of forever. If the replay attack is carried out 12 hours after the original ClientHello was sent, although the said Random field is not in our cache, the server is still able to tell that it's not genuine because floor(Unix epoch / the number of seconds in 12 hours) would have a different value and thus result in a different hash. Theoretically if we can reduce the cache time to a much lower duration (such as 3 seconds), but due the error of clock, this is not feasible.
 
 # Hiding Stream Headers
+_Relevant files: [internal/multiplex/obfs.go](https://github.com/cbeuw/Cloak/blob/master/internal/multiplex/obfs.go)_
+
 Each packet needs to contain information of which stream it belongs to and its sequence. This is included in the stream header, which is 4 bytes streamID || 4 bytes sequence || 1 byte closing flag || 3 bytes random nonce. This header must be obfuscated/encrypted or it will be trivial to detect Cloak traffic. The algorithm we use here is: we generate a random nonce of 3 bytes for each frame (so that the encryption is effectively one-time-pad), we calculate the sha1 of UID || nonce, and we xor the first 4 bytes of the digest with the 4 bytes streamID; the next 4 bytes with the 4 bytes sequence and the next one byte with the closing flag. We then prepend the xored data and the nonce to the frame data.

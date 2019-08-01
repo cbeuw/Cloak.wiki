@@ -1,4 +1,4 @@
-Cloak requires its underlying proxy software to route its traffic to and from Cloak client and server; this generally requires a minor reconfiguration to existing setups. This page covers OpenVPN and Shadowsocks. Any other proxy can be configured in similar fashions.
+Cloak requires its underlying proxy software to route its traffic to and from Cloak client and server; this generally requires a minor reconfiguration to existing setups. This page covers OpenVPN, Shadowsocks and Tor. Any other proxy can be configured in similar fashions.
 
 # OpenVPN
 Since OpenVPN's configuration is quite complicated, it's preferable to first make sure OpenVPN is already working as intended before reconfiguring for Cloak
@@ -32,7 +32,7 @@ Then add a line so that the underlying connections between ck-client and ck-serv
 
 `route <actual IP of the remote server> 255.255.255.255 net_gateway`
 
-You'll need to start ck-server with `ck-client -c <path to Cloak client's config>`
+You'll need to start ck-client with `ck-client -c <path to Cloak client's config>`
 
 # Shadowsocks
 Cloak is compliant to the Shadowsocks SIP003 protocol. If the Shadowsocks version you are using supports plugin natively (such as shadowsocks-libev and Shadowsocks Windows), you can follow the plugin mode section; if it doesn't, you can follow the standalone section
@@ -57,3 +57,22 @@ In config.json, set `server` to `"127.0.0.1"`. Take note of `server_port` and se
 Set server's IP to `127.0.0.1`, port to `1984` (unless you will changed this when you start ck-client with -l parameter). Start ck-client first with `ck-client -c <path to Cloak client's config>`, then start Shadowsocks.
 
 You can leave `EncryptionMethod` as plain since Shadowsocks already hides fingerprints.
+
+# Tor
+In the context of Tor, Cloak acts like a Tor bridge
+## Server
+Edit `/etc/tor/torrc` and add in the following lines:
+```
+SocksPort 0  # Optional. This just makes Tor stop listening as a local SOCKS proxy
+BridgeRelay 1
+ORPort 127.0.0.1:<port of choice> NoAdvertise
+```
+Edit the `ProxyBook` entry for tor in Cloak server's config file so that the port you entered as `ORPort` is reflected in Cloak's config as well.
+
+You'll need to start ck-server with `ck-server -c <path to Cloak server's config>`
+## Client
+**You must not leave `EncryptionMethod` as `plain` in Cloak client's configuration file because Tor gives out fingerprint. Change it to `aes-gcm` or `chacha20-poly1305`**
+
+First you need to start ck-client with `ck-client -c <path to Cloak client's config>`
+
+Open up and configure TorBrowser, tick "Tor is censored in my country" and then tick "Provide a bridge I know", type in 127.0.0.1:1984 (or another port if you have change the listening port with -l flag), and then connect.

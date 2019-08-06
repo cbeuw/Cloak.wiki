@@ -65,7 +65,8 @@ Edit `/etc/tor/torrc` and add in the following lines:
 ```
 SocksPort 0  # Optional. This just makes Tor stop listening as a local SOCKS proxy
 BridgeRelay 1
-ORPort 127.0.0.1:<port of choice> NoAdvertise
+ORPort 127.0.0.1:<port of choice> 
+# You may notice that you can put "NoAdvertise" after the ORPort entry thinking that this will stop tor from advertising your bridge; however if you do that, tor will refuse to start. Some how by design tor has to advertise itself when running as a relay. Though if you specify the listening address as 127.0.0.1, external machines can't connect to it.
 ```
 Edit the `ProxyBook` entry for tor in Cloak server's config file so that the port you entered as `ORPort` is reflected in Cloak's config as well.
 

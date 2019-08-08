@@ -38,7 +38,7 @@ You'll need to start ck-client with `ck-client -c <path to Cloak client's config
 Cloak is compliant to the Shadowsocks SIP003 protocol. If the Shadowsocks version you are using supports plugin natively (such as shadowsocks-libev and Shadowsocks Windows), you can follow the plugin mode section; if it doesn't, you can follow the standalone section
 ## Plugin mode
 ### Server
-In config.json, add the following entry:
+In *Shadowsocks'* configuration file (located at /etc/shadowsocks-libev/config.json if you are using shadowsocks-libev), add the following entry:
 
 ```
 "plugin": "<path to ck-server>",
@@ -52,7 +52,7 @@ Do the same thing as server in the configuration file, except it's for ck-client
 ck-client will be started automatically by Shadowsocks. You can leave `EncryptionMethod` as plain since Shadowsocks already hides fingerprints.
 ## Standalone mode
 ### Server
-In config.json, set `server` to `"127.0.0.1"`. Take note of `server_port` and set the same port number in shadowsocks' entry in `ProxyBook` of Cloak server's config. Start shadowsocks' server, then start ck-server separately with `ck-server -c <path to Cloak server's config>`
+In *Shadowsocks'* config.json, set `server` to `"127.0.0.1"`. Take note of `server_port` and set the same port number in shadowsocks' entry in `ProxyBook` of Cloak server's config. Start shadowsocks server, then start ck-server separately with `ck-server -c <path to Cloak server's config>`
 ### Client
 Set server's IP to `127.0.0.1`, port to `1984` (unless you will changed this when you start ck-client with -l parameter). Start ck-client first with `ck-client -c <path to Cloak client's config>`, then start Shadowsocks.
 

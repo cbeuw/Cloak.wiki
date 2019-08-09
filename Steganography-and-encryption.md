@@ -58,9 +58,60 @@ The `Session ID` field of `ClientHello` is substituted with the first 32 bytes o
 
 The "TLS extension" field `Server Name Indication` is generated according to the _server name_ set in the configuration file.
 
-The extension field `Key Share` will have a `Key Share Entry` for `Group x25519` (the identifiers are specified in [RFC 8446](https://tools.ietf.org/html/rfc8446)). The `Key Exchange` field is substituted with the remaining 16 bytes of _authentication ciphertext_ followed by the 16 byte _authentication tag_
+The extension field `Key Share` will have a `Key Share Entry` for `Group x25519` (the identifiers are specified in [RFC 8446](https://tools.ietf.org/html/rfc8446)). The `Key Exchange` field is substituted with the remaining 16 bytes of _authentication ciphertext_ followed by the 16 byte _authentication tag_.
 
 This `ClientHello` message is sent off to the server through this TCP connection.
+
+The resulting `ClientHello` looks like this:
+
+```yaml
+TLSv1.3 Record Layer: Handshake Protocol: Client Hello
+    Content Type: Handshake (22)
+    Version: TLS 1.0 (0x0301)
+    Length: 512
+    Handshake Protocol: Client Hello
+        Handshake Type: Client Hello (1)
+        Length: 508
+        Version: TLS 1.2 (0x0303)
+        Random: 08c87c4bd3f392d7954c4d6444d5260a75a657c52943f08c… # marshalled ephemeral public key
+        Session ID Length: 32
+        Session ID: 622aa6f1c4b74920b5014eb2f6cbf1fb70166d325b9e8e1a… # the first 32 bytes of authentication ciphertext
+        Cipher Suites Length: 36
+        Cipher Suites (18 suites)
+        Compression Methods Length: 1
+        Compression Methods (1 method)
+        Extensions Length: 399
+        Extension: server_name (len=29)
+            Type: server_name (0)
+            Length: 29
+            Server Name Indication extension
+                Server Name list length: 27
+                Server Name Type: host_name (0)
+                Server Name length: 24
+                Server Name: www.google-analytics.com # Determined by Server Name configuration field
+        Extension: extended_master_secret (len=0)
+        Extension: renegotiation_info (len=1)
+        Extension: supported_groups (len=14)
+        Extension: ec_point_formats (len=2)
+        Extension: session_ticket (len=0)
+        Extension: application_layer_protocol_negotiation (len=14)
+        Extension: status_request (len=5)
+        Extension: key_share (len=107)
+            Type: key_share (51)
+            Length: 107
+            Key Share extension
+                Client Key Share Length: 105
+                Key Share Entry: Group: x25519, Key Exchange length: 32
+                    Group: x25519 (29)
+                    Key Exchange Length: 32
+                    Key Exchange: 4cd2b4f9fae08192dfd15d8cac3467ba09948fcc0811a896… # remaining 16 bytes of authentication ciphertext followed by the 16 byte authentication tag
+                Key Share Entry: Group: secp256r1, Key Exchange length: 65
+        Extension: supported_versions (len=9)
+        Extension: signature_algorithms (len=24)
+        Extension: psk_key_exchange_modes (len=2)
+        Extension: record_size_limit (len=2)
+        Extension: padding (len=134)
+```
 
 ## Upon the establishment of a TCP connection on the server side
 The server will attempt to read a full TLS message according to the length specified in its "record layer". If the data does not have a valid "record layer", or if the server is waiting too long to receive the full length of data, the server will close the connection.
@@ -104,6 +155,51 @@ The extension field `Key Share` will have a `Key Share Entry` for `Group x25519`
 A standard `ChangeCipherSpec` data is also composed. Then some random bytes are generated as an `"EncryptedCertificate"` message. There is no plaintext field indicating that it's an `EncryptedCertificate` message. These random bytes are wrapped in a standard `ApplicationData` record layer. 
 
 The server sends off `ServerHello`, `ChangeCipherSpec` and `"EncryptedCertificate"`. The server has now completed its part of the handshake process and is ready to accept another TCP connection.
+
+The resulting `ServerHello` looks like this:
+```yaml
+TLSv1.3 Record Layer: Handshake Protocol: Server Hello
+    Content Type: Handshake (22)
+    Version: TLS 1.2 (0x0303)
+    Length: 122
+    Handshake Protocol: Server Hello
+        Handshake Type: Server Hello (2)
+        Length: 118
+        Version: TLS 1.2 (0x0303)
+        Random: 50d772e2b56169c855e5220ef0d6dc505974fb6f88ff0591… # 12-byte long nonce followed by the first 20 bytes of encrypted session key
+        Session ID Length: 32
+        Session ID: 622aa6f1c4b74920b5014eb2f6cbf1fb70166d325b9e8e1a… # same as the Session ID field in the original ClientHello message
+        Cipher Suite: TLS_AES_128_GCM_SHA256 (0x1301)
+        Compression Method: null (0)
+        Extensions Length: 46
+        Extension: key_share (len=36)
+            Type: key_share (51)
+            Length: 36
+            Key Share extension
+                Key Share Entry: Group: x25519, Key Exchange length: 32
+                    Group: x25519 (29)
+                    Key Exchange Length: 32
+                    Key Exchange: e7202cba5e8a9a704468a5df3b1dc5b05d2d4d50e3954094… # remaining 12 bytes of encrypted session key, followed by the 16-byte authentication tag, followed by 4 random bytes
+        Extension: supported_versions (len=2)
+```
+
+Followed by `ChangeCipherSpec`
+```yaml
+TLSv1.3 Record Layer: Change Cipher Spec Protocol: Change Cipher Spec
+    Content Type: Change Cipher Spec (20)
+    Version: TLS 1.2 (0x0303)
+    Length: 1
+    Change Cipher Spec Message
+```
+
+Followed by an `ApplicationData`
+```yaml
+TLSv1.3 Record Layer: Application Data Protocol: http-over-tls
+    Opaque Type: Application Data (23)
+    Version: TLS 1.2 (0x0303)
+    Length: 182
+    Encrypted Application Data: 3df418f47fba754f0e01a7eab3b522fd11519d648abcf707…
+```
 
 ## Upon client's recipient of `ServerHello`
 The client reconstructs the _encrypted session key_ and the _authentication tag_ from `Random` and `Group x25519` fields. They are decrypted and authenticated to produce _session key_ in plaintext. If the authentication fails, the client will close the TCP connection with server.

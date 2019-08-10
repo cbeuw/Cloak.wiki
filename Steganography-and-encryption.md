@@ -210,5 +210,29 @@ If the _encryption method_ is not "plain", then an AEAD cipher corresponding to 
 
 A new _session_ object is initialised with a reference to the _obfuscator_ object. References to all TCP connections with finished handshake are added to this _session_ object.
 
+## After the establishment of a _session_
+The client will listen to connections from the proxy software client, and create a new _stream_ each time the proxy client establishes a connection with Cloak client. That is, _streams_ are one to one mappings of proxy software connections. Each time a new stream is established, Cloak server establishes a connection with the proxy server endpoint and pipe data from the _stream_ through this connection to proxy server. There is no explicit message for notifying Cloak server the opening of new _streams_. A new _stream_ is implicitly opened once the server receives a _frame_ with an unseen _stream id_.
+
+### _Frame_ encryption
+A _frame_ is the unit of data transfer over the wire. _Frames_ are in the form of TLS `ApplicationData`.
+
+This is the binary structure of a frame:
+
+| _Stream ID_ | _Sequence_ | _Closing Flag_ | _Overhead Length_ | _Padding_  | _Payload_ | _Overhead_ |
+|-------------|------------|----------------|-------------------|------------|-----------|------------|
+| 4 bytes     | 4 bytes    | 1 byte         | 1 byte            | 2 bytes    | Variable  | Variable   |
+
+_Stream Id_, _sequence_, _closing flag_, _overhead length_ and _payload_ together form the _stream header_
+
+At first, the _overhead length_ is determined. This depends on the _encryption method_ used. If it is `aes-gcm` or `chacha20-poly1305`, then the _overhead length_ is 16 bytes. If the _encryption method_ is `plain` and the length of _payload_ is smaller than 8, the _overhead length_ is the difference between the length of _payload_ and 8; otherwise if the length of _payload_ is greater or equal to 8, the _overhead length_ is 0.
+
+2 random bytes are generated as _padding_. This is to make the _stream header_ 12 bytes long.
+
+If the _encryption method_ isn't `plain`, then the _payload_ is encrypted and a 16-byte _authentication tag_ is generated with the specified _encryption method_, using previously agreed _session key_ as key and the _stream header_ as nonce. The _authentication tag_ is appended to the _encrypted payload_ to form _frame data_. Otherwise if the _encryption method_ is `plain`, random bytes of _overhead length_ is generated and appended to the _payload_ to form _encrypted frame data_.
+
+The _frame header_ is then encrypted using salsa20, with the previously agreed _session key_ as key and the last 8 bytes of _encrypted frame data_ as nonce.
+
+The _encryted frame header_ is then concatenated with _encrypted frame data_. An appropriate TLS `ApplicationData` record layer is then composed. The record layer, followed by the encrypted parts, are then sent off over the wire to the other side of Cloak.
+
 [1]:https://blog.torproject.org/learning-more-about-gfws-active-probing-system
 [2]:https://blessing.studio/why-do-shadowsocks-deprecate-ota/

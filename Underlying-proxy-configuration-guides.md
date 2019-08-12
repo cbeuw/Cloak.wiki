@@ -42,7 +42,7 @@ In *Shadowsocks'* configuration file (located at /etc/shadowsocks-libev/config.j
 
 ```
 "plugin": "<path to ck-server>",
-"plugin_opts": "-c <path to ckserver.json>"
+"plugin_opts": "<path to ckserver.json>"
 ```
 
 You only need to run ss-server. ck-server will be started automatically.

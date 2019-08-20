@@ -40,11 +40,11 @@ The client computes scalar multiplication from _ephemeral private key_ and _stat
 
 An _authentication data_ byte stream is then constructed:
 
-|  _UID_   | _Proxy Method_ | _Encryption Method_ | _Timestamp_ | _Session Id_ | null bytes |
-|----------|----------------|---------------------|-------------|--------------|------------|
-| 16 bytes | 12 bytes       | 1 byte              | 8 bytes     | 4 bytes      | 7 bytes    |
+|  _UID_   | _Proxy Method_ | _Encryption Method_ | _Timestamp_ | _Session Id_ | _Flag_ | _reserved_ |
+|----------|----------------|---------------------|-------------|--------------|--------|------------|
+| 16 bytes | 12 bytes       | 1 byte              | 8 bytes     | 4 bytes      | 1 byte | 6 bytes    |
 
-The null bytes are reserved for future use. _Authentication data_ is 48 bytes long in total.
+Currently there is only one flag option `UNORDERED_FLAG`, this is used when the proxy client relies on UDP. _Authentication data_ is 48 bytes long in total.
 
 The _ephemeral public key_ is then marshalled into a 32-byte long representation.
 

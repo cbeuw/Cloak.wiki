@@ -218,15 +218,13 @@ A _frame_ is the unit of data transfer over the wire. _Frames_ are in the form o
 
 This is the binary structure of a frame:
 
-| _Stream ID_ | _Sequence_ | _Closing Flag_ | _Overhead Length_ | _Padding_  | _Payload_ | _Overhead_ |
-|-------------|------------|----------------|-------------------|------------|-----------|------------|
-| 4 bytes     | 4 bytes    | 1 byte         | 1 byte            | 2 bytes    | Variable  | Variable   |
+| _Stream ID_ | _Sequence_ | _Closing Flag_ | _Overhead Length_ | _Payload_ | _Overhead_ |
+|-------------|------------|----------------|-------------------|-----------|------------|
+| 4 bytes     | 8 bytes    | 1 byte         | 1 byte            | Variable  | Variable   |
 
-_Stream Id_, _sequence_, _closing flag_, _overhead length_ and _payload_ together form the _stream header_
+_Stream Id_, _sequence_, _closing flag_ and _overhead length_ together form the _stream header_
 
 At first, the _overhead length_ is determined. This depends on the _encryption method_ used. If it is `aes-gcm` or `chacha20-poly1305`, then the _overhead length_ is 16 bytes. If the _encryption method_ is `plain` and the length of _payload_ is smaller than 8, the _overhead length_ is the difference between the length of _payload_ and 8; otherwise if the length of _payload_ is greater or equal to 8, the _overhead length_ is 0.
-
-2 random bytes are generated as _padding_. This is to make the _stream header_ 12 bytes long.
 
 If the _encryption method_ isn't `plain`, then the _payload_ is encrypted and a 16-byte _authentication tag_ is generated with the specified _encryption method_, using previously agreed _session key_ as key and the _stream header_ as nonce. The _authentication tag_ is appended to the _encrypted payload_ to form _frame data_. Otherwise if the _encryption method_ is `plain`, random bytes of _overhead length_ is generated and appended to the _payload_ to form _encrypted frame data_.
 

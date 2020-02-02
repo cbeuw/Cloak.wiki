@@ -7,11 +7,11 @@ Make sure the following lines are in your .conf file
 ```
 # So that OpenVPN is listening to ck-server
 local 127.0.0.1
-# Cloak does not support UDP, all traffic must be tunnelled through TCP
-proto tcp
+# UDP support is experimental at the moment. Change the line below to proto tcp if it's not working well
+proto udp
 dev tun
 ```
-Take note of `port`, and set the same port number in openvpn's entry in Cloak server's `ProxyBook`
+Take note of `port`, and set the same port number in openvpn's entry in Cloak server's `ProxyBook`. Depending on if you used `proto udp` or `tcp`, the `ProxyBook` entry needs to correspond to it.
 
 You'll need to start ck-server with `ck-server -c <path to Cloak server's config>`
 
@@ -32,7 +32,7 @@ Then add a line so that the underlying connections between ck-client and ck-serv
 
 `route <actual IP of the remote server> 255.255.255.255 net_gateway`
 
-You'll need to start ck-client with `ck-client -c <path to Cloak client's config>`
+You'll need to start ck-client with `ck-client -u -c <path to Cloak client's config>` if you are using `proto udp`. Otherwise remove the `-u` flag: `ck-client -c <path to Cloak client's config>`
 
 # Shadowsocks
 Cloak is compliant to the Shadowsocks SIP003 protocol. If the Shadowsocks version you are using supports plugin natively (such as shadowsocks-libev and Shadowsocks Windows), you can follow the plugin mode section; if it doesn't, you can follow the standalone section

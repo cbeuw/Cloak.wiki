@@ -35,7 +35,7 @@ The user decides the _proxy method_ they wish to use, which is an ASCII string o
 
 The user decides the _encryption method_ they wish to use. In the configuration file this can be either `plain`, `aes-gcm` or `chacha20-poly1305`. This is parsed as a single byte, which the client and the server has an agreement (hard-coded) on what value represents which algorithm. 
 
-The user decides the _server name_, which is a domain name. This will be transmitted in plaintext over the wire, and it's what the client would like the firewall to believe the client is visiting. Therefore it most be an innocent, unblocked domain name
+The user decides the _server name_, which is a domain name. This will be transmitted in plaintext over the wire, and it's what the client would like the firewall to believe the client is visiting. Therefore it must be an innocent, unblocked domain name
 
 ## Construction of the first message by a Cloak client
 A 32-bit unsigned integer _session id_ is generated.
